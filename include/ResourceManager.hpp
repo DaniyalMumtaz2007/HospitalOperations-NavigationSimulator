@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-
-=======
 #ifndef RESOURCE_MANAGER_HPP
 #define RESOURCE_MANAGER_HPP
 
@@ -124,4 +121,3 @@ private:
 } // namespace resource
 
 #endif
->>>>>>> origin/MEMBER3-HASSAN
