@@ -3,7 +3,7 @@
 // Build:
 //   g++ -std=c++17 -O2 -Wall -Wextra -Werror -Iinclude
 //       src/TriageEngine.cpp tests/test_triage.cpp -o build/test_triage
-#include "../src/TriageEngine.hpp"
+#include "TriageEngine.hpp"
 
 #include <algorithm>
 #include <cassert>
