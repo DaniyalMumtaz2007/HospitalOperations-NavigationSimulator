@@ -1,8 +1,8 @@
-name: C++ Build & Test Verification
+name: HONS Continuous Integration
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feat-sim-engine ]
   pull_request:
     branches: [ main ]
 
@@ -11,47 +11,28 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install g++
+      - name: Set up GCC
         run: sudo apt-get update && sudo apt-get install -y g++
 
-      - name: Verify Types.hpp syntax
-        run: g++ -std=c++17 -Wall -Wextra -Iinclude -fsyntax-only include/Types.hpp
-
-    - - name: Run Engine & Directory Tests (Member 4)
+      - name: Run Member 1 Tests (Triage Engine)
         run: |
-          if [ -s tests/test_engine.cpp ] && grep -q "main" tests/test_engine.cpp; then
-            g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp src/HospitalGraph.cpp src/ResourceManager.cpp src/TriageEngine.cpp src/SimulationEngine.cpp tests/test_engine.cpp -o test_engine
-            ./test_engine
-          else
-            echo "Skipping: tests/test_engine.cpp is empty or missing main()"
-          fi
+          g++ -std=c++17 -Wall -Wextra -Iinclude src/TriageEngine.cpp tests/test_triage.cpp -o test_triage
+          ./test_triage
 
-      - name: Run Triage Tests (Member 1)
+      - name: Run Member 2 Tests (Hospital Graph & Routing)
         run: |
-          if [ -s tests/test_triage.cpp ] && grep -q "main" tests/test_triage.cpp; then
-            g++ -std=c++17 -Wall -Wextra -Iinclude src/TriageEngine.cpp tests/test_triage.cpp -o test_triage
-            ./test_triage
-          else
-            echo "Skipping: tests/test_triage.cpp is empty or missing main()"
-          fi
+          g++ -std=c++17 -Wall -Wextra -Iinclude src/HospitalGraph.cpp tests/test_routing.cpp -o test_routing
+          ./test_routing
 
-      - name: Run Routing Tests (Member 2)
+      - name: Run Member 3 Tests (Resource Manager)
         run: |
-          if [ -s tests/test_routing.cpp ] && grep -q "main" tests/test_routing.cpp; then
-            g++ -std=c++17 -Wall -Wextra -Iinclude src/HospitalGraph.cpp tests/test_routing.cpp -o test_routing
-            ./test_routing
-          else
-            echo "Skipping: tests/test_routing.cpp is empty or missing main()"
-          fi
+          g++ -std=c++17 -Wall -Wextra -Iinclude src/ResourceManager.cpp tests/test_resource.cpp -o test_resource
+          ./test_resource
 
-      - name: Run Resource Tests (Member 3)
+      - name: Run Member 4 Tests (Simulation Engine & Directory)
         run: |
-          if [ -s tests/test_resource.cpp ] && grep -q "main" tests/test_resource.cpp; then
-            g++ -std=c++17 -Wall -Wextra -Iinclude src/ResourceManager.cpp tests/test_resource.cpp -o test_resource
-            ./test_resource
-          else
-            echo "Skipping: tests/test_resource.cpp is empty or missing main()"
-          fi
+          g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp src/HospitalGraph.cpp src/ResourceManager.cpp src/TriageEngine.cpp src/SimulationEngine.cpp tests/test_engine.cpp -o test_engine
+          ./test_engine
