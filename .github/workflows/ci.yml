@@ -36,3 +36,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp src/HospitalGraph.cpp src/ResourceManager.cpp src/TriageEngine.cpp src/SimulationEngine.cpp tests/test_engine.cpp -o test_engine
           ./test_engine
+      - name: Run Full Simulation Integration
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp src/HospitalGraph.cpp src/ResourceManager.cpp src/TriageEngine.cpp src/SimulationEngine.cpp src/main.cpp -o hons_sim
+          ./hons_sim
