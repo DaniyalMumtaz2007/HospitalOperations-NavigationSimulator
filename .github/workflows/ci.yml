@@ -20,10 +20,10 @@ jobs:
       - name: Verify Types.hpp syntax
         run: g++ -std=c++17 -Wall -Wextra -Iinclude -fsyntax-only include/Types.hpp
 
-      - name: Run Engine & Directory Tests (Member 4)
+    - - name: Run Engine & Directory Tests (Member 4)
         run: |
           if [ -s tests/test_engine.cpp ] && grep -q "main" tests/test_engine.cpp; then
-            g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp tests/test_engine.cpp -o test_engine
+            g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp src/HospitalGraph.cpp src/ResourceManager.cpp src/TriageEngine.cpp src/SimulationEngine.cpp tests/test_engine.cpp -o test_engine
             ./test_engine
           else
             echo "Skipping: tests/test_engine.cpp is empty or missing main()"
