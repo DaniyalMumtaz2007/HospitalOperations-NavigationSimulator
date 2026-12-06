@@ -145,7 +145,7 @@ int main(int argc, char* argv[]) {
     }
 
     std::cout << "\n--- Discrete-Event Simulation Loop (24 Hours) ---\n";
-    engine.runSimulation(1440);
+    engine.runUntil(1440);
 
     printDashboard(engine);
 
