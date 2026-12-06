@@ -52,9 +52,9 @@ void MinHeap::siftDown(int i) {
 
 // ======================= building =======================
 
-int HospitalGraph::addNode(const std::string& name, double x, double y) {
+int HospitalGraph::addNode(const std::string& name, double x, double y, int floor) {
     int id = (int)nodes.size();
-    nodes.push_back({id, name, x, y});
+    nodes.push_back({id, name, x, y, floor});
     adj.push_back(std::vector<Edge>());
     nameToId[name] = id;
     return id;
@@ -62,13 +62,47 @@ int HospitalGraph::addNode(const std::string& name, double x, double y) {
 
 void HospitalGraph::addEdge(int u, int v, double weight, bool bidirectional) {
     if (!validId(u) || !validId(v)) return;
-    adj[u].push_back({v, weight, false});
-    if (bidirectional) adj[v].push_back({u, weight, false});
+    // never cheaper than the straight line, so the A* heuristic stays a lower bound
+    weight = std::max(weight, heuristic(u, v));
+    adj[u].push_back(Edge(v, weight));
+    if (bidirectional) adj[v].push_back(Edge(u, weight));
 }
 
 void HospitalGraph::addCorridor(int u, int v) {
     if (!validId(u) || !validId(v)) return;
     addEdge(u, v, heuristic(u, v), true);
+}
+
+bool HospitalGraph::addElevator(int u, int v) {
+    if (!validId(u) || !validId(v)) return false;
+    if (nodes[u].floor == nodes[v].floor) return false;   // an elevator has to change floor
+    addEdge(u, v, heuristic(u, v), true);
+    return true;
+}
+
+// ======================= traffic and closures =======================
+
+bool HospitalGraph::updateCongestion(int u, int v, float factor) {
+    if (!validId(u) || !validId(v)) return false;
+    // reject NaN, infinity and anything below free flow
+    if (!std::isfinite(factor) || factor < 1.0f) return false;
+
+    bool changed = false;
+    for (Edge& e : adj[u]) {
+        if (e.to == v) { e.congestion = factor; changed = true; }
+    }
+    for (Edge& e : adj[v]) {
+        if (e.to == u) { e.congestion = factor; changed = true; }
+    }
+    return changed;
+}
+
+double HospitalGraph::getCongestion(int u, int v) const {
+    if (!validId(u) || !validId(v)) return -1.0;
+    for (const Edge& e : adj[u]) {
+        if (e.to == v) return e.congestion;
+    }
+    return -1.0;
 }
 
 bool HospitalGraph::setCorridorBlocked(int u, int v, bool blocked) {
@@ -103,13 +137,16 @@ const std::vector<Edge>& HospitalGraph::neighbors(int id) const { return adj[id]
 
 // ======================= routing =======================
 
-// straight-line distance between two nodes. Never bigger than the real corridor
-// length as long as every edge weight >= the straight-line distance, which is
-// what keeps A* optimal.
+// Straight-line distance on the floor plan, plus ELEVATOR_PENALTY for every floor between the
+// two nodes. This is also the minimum cost of a corridor joining them. Any path has to cover
+// at least the straight-line distance and has to change floor at least |floor difference|
+// times, so no path can cost less than this: the heuristic never overestimates, and it is
+// consistent, so A* returns the same cost as Dijkstra.
 double HospitalGraph::heuristic(int a, int b) const {
     double dx = nodes[a].x - nodes[b].x;
     double dy = nodes[a].y - nodes[b].y;
-    return std::sqrt(dx * dx + dy * dy);
+    int floors = std::abs(nodes[a].floor - nodes[b].floor);
+    return std::sqrt(dx * dx + dy * dy) + ELEVATOR_PENALTY * floors;
 }
 
 PathResult HospitalGraph::buildResult(int start, int goal, const std::vector<int>& parent,
@@ -150,7 +187,7 @@ PathResult HospitalGraph::dijkstra(int start, int goal) const {
 
         for (const Edge& e : adj[u]) {
             if (e.blocked || settled[e.to]) continue;
-            double newDist = dist[u] + e.weight;
+            double newDist = dist[u] + e.cost();
             if (newDist < dist[e.to]) {
                 dist[e.to] = newDist;
                 parent[e.to] = u;
@@ -184,7 +221,7 @@ PathResult HospitalGraph::aStar(int start, int goal) const {
 
         for (const Edge& e : adj[u]) {
             if (e.blocked || settled[e.to]) continue;
-            double newDist = dist[u] + e.weight;
+            double newDist = dist[u] + e.cost();
             if (newDist < dist[e.to]) {
                 dist[e.to] = newDist;
                 parent[e.to] = u;
@@ -203,4 +240,10 @@ std::string HospitalGraph::pathToString(const PathResult& r) const {
         s += nodes[r.path[i]].name;
     }
     return s;
+}
+
+double HospitalGraph::travelTimeSeconds(const PathResult& r, double speed) {
+    if (!r.found) return 0.0;                 // no path, no travel time
+    if (speed <= 0.0) speed = DEFAULT_SPEED;
+    return r.totalCost / speed;
 }
