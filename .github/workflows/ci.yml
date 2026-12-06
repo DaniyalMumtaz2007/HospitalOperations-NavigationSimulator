@@ -48,3 +48,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp src/HospitalGraph.cpp src/ResourceManager.cpp src/TriageEngine.cpp src/SimulationEngine.cpp tests/test_routing_benchmark.cpp -o routing_bench
           ./routing_bench
+      - name: Run Routing Benchmarks (Dijkstra vs A*)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Iinclude src/Directory.cpp src/EventQueue.cpp src/HospitalGraph.cpp src/ResourceManager.cpp src/TriageEngine.cpp src/SimulationEngine.cpp tests/test_routing_benchmark.cpp -o routing_bench
+          ./routing_bench
