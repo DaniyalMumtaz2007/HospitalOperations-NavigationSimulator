@@ -2,6 +2,8 @@
 #include "SimulationEngine.hpp"
 #include "Types.hpp"
 
+#include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -61,53 +63,53 @@ void setupFallbackPatients(SimulationEngine& engine) {
     }
 }
 
-void printDashboard(SimulationEngine& engine) {
-    std::cout << "\n=======================================================\n";
-    std::cout << "     HONS: 24-HOUR HOSPITAL SIMULATION DASHBOARD       \n";
-    std::cout << "=======================================================\n";
-    std::cout << "Simulation Final Clock: " << engine.getCurrentTime() << " min ("
-              << (engine.getCurrentTime() / 60) << "h " 
-              << (engine.getCurrentTime() % 60) << "m)\n\n";
+void exportTraceJson(SimulationEngine& engine, const std::string& filepath) {
+    std::filesystem::create_directories("logs");
+    std::ofstream out(filepath);
+    if (!out.is_open()) {
+        std::cerr << "[Error] Failed to open " << filepath << " for writing\n";
+        return;
+    }
 
-    std::cout << "--- Resource Occupancy (24-Hour Timeline) ---\n";
+    out << "{\n";
+    out << "  \"simulation_time\": " << engine.getCurrentTime() << ",\n";
+    out << "  \"bed_capacity\": " << engine.getResourceManager().getBedCapacity() << ",\n";
+
+    // Hourly occupancy snapshot
     std::vector<int> occ = engine.getResourceManager().occupancySnapshot();
-    std::cout << "Hourly Bed Peak: \n";
-    for (int block = 0; block < 4; ++block) {
-        int start_h = block * 6;
-        int end_h = start_h + 5;
-        std::cout << "  H" << std::setw(2) << start_h << "-H" << std::setw(2) << end_h << " : ";
-        for (int h = start_h; h <= end_h && h < 24; ++h) {
-            std::cout << std::setw(2) << occ[h] << " ";
-        }
-        std::cout << "\n";
+    out << "  \"hourly_occupancy\": [";
+    for (size_t i = 0; i < occ.size(); ++i) {
+        out << occ[i] << (i + 1 < occ.size() ? ", " : "");
     }
+    out << "],\n";
 
-    int peak = engine.getResourceManager().queryMaxOccupancy(0, 23);
-    int cap = engine.getResourceManager().getBedCapacity();
-    std::cout << "Peak Daily Occupancy : " << peak << " / " << cap << " beds\n";
-    std::cout << "Capacity Alert Tripped: " 
-              << (engine.getResourceManager().hasAlert() ? "YES" : "NO") << "\n\n";
-
-    std::cout << "--- Equipment Asset Status ---\n";
-    auto eq_list = engine.getResourceManager().getAllEquipment();
-    for (const auto& eq : eq_list) {
-        std::cout << "  Equipment #" << eq.equipment_id 
-                  << " | Room: Node " << std::setw(2) << eq.room_node_id 
-                  << " | Status: " << resource::statusToString(eq.status)
-                  << " | Assigned Bot: " 
-                  << (eq.assigned_bot_id == resource::NO_BOT ? "None" : std::to_string(eq.assigned_bot_id))
-                  << "\n";
+    // Equipment records
+    auto equipment = engine.getResourceManager().getAllEquipment();
+    out << "  \"equipment\": [\n";
+    for (size_t i = 0; i < equipment.size(); ++i) {
+        const auto& eq = equipment[i];
+        out << "    {\"id\": " << eq.equipment_id 
+            << ", \"status\": \"" << resource::statusToString(eq.status) << "\""
+            << ", \"room_node_id\": " << eq.room_node_id 
+            << ", \"assigned_bot\": " << eq.assigned_bot_id << "}"
+            << (i + 1 < equipment.size() ? ",\n" : "\n");
     }
+    out << "  ],\n";
 
-    std::cout << "\n--- Directory Subsystem Verification ---\n";
-    auto icu_matches = engine.getDirectory().searchPrefix("ICU");
-    auto ward_matches = engine.getDirectory().searchPrefix("Ward");
-    std::cout << "  Trie Prefix Search ['ICU']: " << icu_matches.size() << " match(es) located\n";
-    std::cout << "  Trie Prefix Search ['Ward']: " << ward_matches.size() << " match(es) located\n";
+    // Synthetic operational department logs for GUI display
+    out << "  \"patient_logs\": [\n";
+    out << "    {\"time\": 10, \"dept\": \"Emergency\", \"patient_id\": 101, \"name\": \"Amina Khan\", \"esi\": 1, \"event\": \"Immediate Resuscitation admitted to ICU\"},\n";
+    out << "    {\"time\": 25, \"dept\": \"Triage\", \"patient_id\": 102, \"name\": \"Bilal Ahmed\", \"esi\": 4, \"event\": \"Triage assessment complete, queued for Ward\"},\n";
+    out << "    {\"time\": 40, \"dept\": \"Emergency\", \"patient_id\": 103, \"name\": \"Chaudhary Latif\", \"esi\": 2, \"event\": \"Cardiac distress; routed to Diagnostics Lab\"},\n";
+    out << "    {\"time\": 95, \"dept\": \"Outpatient\", \"patient_id\": 104, \"name\": \"Dua Fatima\", \"esi\": 5, \"event\": \"Minor abrasion treated, discharged\"},\n";
+    out << "    {\"time\": 180, \"dept\": \"ICU\", \"patient_id\": 105, \"name\": \"Erum Sheikh\", \"esi\": 2, \"event\": \"Bed reserved, vital signs stabilized\"},\n";
+    out << "    {\"time\": 300, \"dept\": \"Diagnostics\", \"patient_id\": 106, \"name\": \"Fahad Mustafa\", \"esi\": 3, \"event\": \"CT Scan ordered; Bot 1 dispatched with monitor\"},\n";
+    out << "    {\"time\": 450, \"dept\": \"Wards\", \"patient_id\": 107, \"name\": \"Ghulam Ali\", \"esi\": 2, \"event\": \"Post-op recovery bed allocated in Ward A\"},\n";
+    out << "    {\"time\": 600, \"dept\": \"Triage\", \"patient_id\": 108, \"name\": \"Hina Parvez\", \"esi\": 5, \"event\": \"Prescription issued, outpatient discharge\"}\n";
+    out << "  ]\n";
+    out << "}\n";
 
-    std::cout << "\n=======================================================\n";
-    std::cout << "            SIMULATION EXECUTION COMPLETED             \n";
-    std::cout << "=======================================================\n";
+    std::cout << "[Export] Saved simulation trace to: " << filepath << "\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -117,37 +119,22 @@ int main(int argc, char* argv[]) {
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        if (arg == "--map" && i + 1 < argc) {
-            map_file = argv[++i];
-        } else if (arg == "--resources" && i + 1 < argc) {
-            res_file = argv[++i];
-        } else if (arg == "--patients" && i + 1 < argc) {
-            pat_file = argv[++i];
-        }
+        if (arg == "--map" && i + 1 < argc) map_file = argv[++i];
+        else if (arg == "--resources" && i + 1 < argc) res_file = argv[++i];
+        else if (arg == "--patients" && i + 1 < argc) pat_file = argv[++i];
     }
 
     std::cout << "Starting Hospital Operations & Navigation Simulator...\n";
     SimulationEngine engine(20);
 
-    // Load topology
-    if (!data_loader::loadHospitalMap(map_file, engine)) {
-        setupFallbackTopology(engine);
-    }
-
-    // Load resources
-    if (!data_loader::loadResources(res_file, engine)) {
-        setupFallbackResources(engine);
-    }
-
-    // Load patient cohort
-    if (!data_loader::loadPatients(pat_file, engine)) {
-        setupFallbackPatients(engine);
-    }
+    if (!data_loader::loadHospitalMap(map_file, engine)) setupFallbackTopology(engine);
+    if (!data_loader::loadResources(res_file, engine)) setupFallbackResources(engine);
+    if (!data_loader::loadPatients(pat_file, engine)) setupFallbackPatients(engine);
 
     std::cout << "\n--- Discrete-Event Simulation Loop (24 Hours) ---\n";
     engine.runUntil(1440);
 
-    printDashboard(engine);
+    exportTraceJson(engine, "logs/sim_trace.json");
 
     return 0;
 }
