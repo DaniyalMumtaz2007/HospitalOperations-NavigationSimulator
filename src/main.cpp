@@ -4,11 +4,11 @@
 
 #include <iomanip>
 #include <iostream>
+#include <string>
+#include <vector>
 
-void setupFallbackScenario(SimulationEngine& engine) {
-    std::cout << "[Setup] Applying default fallback hospital topology and resources...\n";
-
-    // 1. Hospital layout
+void setupFallbackTopology(SimulationEngine& engine) {
+    std::cout << "[Setup] Applying fallback hospital topology...\n";
     engine.registerLocation("Entrance", 0, 0.0, 0.0);
     engine.registerLocation("Triage", 1, 15.0, 0.0);
     engine.registerLocation("Waiting_Room", 2, 15.0, 12.0);
@@ -19,7 +19,6 @@ void setupFallbackScenario(SimulationEngine& engine) {
     engine.registerLocation("Ward_A", 7, 75.0, 0.0);
     engine.registerLocation("Ward_B", 8, 75.0, 20.0);
 
-    // 2. Corridors
     engine.addCorridor(0, 1);
     engine.addCorridor(1, 2);
     engine.addCorridor(1, 4);
@@ -31,13 +30,20 @@ void setupFallbackScenario(SimulationEngine& engine) {
     engine.addCorridor(5, 7);
     engine.addCorridor(6, 8);
     engine.addCorridor(7, 8);
+}
 
-    // 3. Equipment registry (Equipment ID, Room Node ID)
-    engine.getResourceManager().registerEquipment(501, 5); // Crash Cart in Storage
-    engine.getResourceManager().registerEquipment(502, 5); // Portable X-Ray in Storage
-    engine.getResourceManager().registerEquipment(503, 3); // Mobile Ultrasound in Lab
+void setupFallbackResources(SimulationEngine& engine) {
+    std::cout << "[Setup] Applying fallback equipment registry...\n";
+    engine.getResourceManager().registerEquipment(501, 5);
+    engine.getResourceManager().registerEquipment(502, 5);
+    engine.getResourceManager().registerEquipment(503, 3);
 
-    // 4. Default Patient stream across shifts
+    engine.scheduleEvent(Event{30, 2001, EventType::EQUIPMENT_DISPATCH, 501});
+    engine.scheduleEvent(Event{200, 2002, EventType::EQUIPMENT_DISPATCH, 502});
+}
+
+void setupFallbackPatients(SimulationEngine& engine) {
+    std::cout << "[Setup] Applying fallback patient cohort...\n";
     std::vector<Patient> fallback_patients = {
         {101, "Amina Khan", 10, 92, TriageLevel::RESUSCITATION, resource::NO_BED},
         {102, "Bilal Ahmed", 25, 45, TriageLevel::SEMI_URGENT, resource::NO_BED},
@@ -53,77 +59,94 @@ void setupFallbackScenario(SimulationEngine& engine) {
         engine.registerPatient(p);
         engine.scheduleEvent(Event{p.arrival_time, 1000 + p.id, EventType::PATIENT_ARRIVAL, p.id});
     }
-
-    // Schedule sample equipment deliveries
-    engine.scheduleEvent(Event{30, 2001, EventType::EQUIPMENT_DISPATCH, 501});
-    engine.scheduleEvent(Event{200, 2002, EventType::EQUIPMENT_DISPATCH, 502});
 }
 
 void printDashboard(SimulationEngine& engine) {
     std::cout << "\n=======================================================\n";
     std::cout << "     HONS: 24-HOUR HOSPITAL SIMULATION DASHBOARD       \n";
     std::cout << "=======================================================\n";
-
     std::cout << "Simulation Final Clock: " << engine.getCurrentTime() << " min ("
-              << (engine.getCurrentTime() / 60) << "h "
-              << (engine.getCurrentTime() % 60) << "m)\n";
+              << (engine.getCurrentTime() / 60) << "h " 
+              << (engine.getCurrentTime() % 60) << "m)\n\n";
 
-    std::cout << "\n--- Resource Occupancy (24-Hour Timeline) ---\n";
-    auto snapshot = engine.getResourceManager().occupancySnapshot();
-    std::cout << "Hourly Bed Peak: ";
-    for (size_t hour = 0; hour < snapshot.size(); ++hour) {
-        if (hour % 6 == 0) std::cout << "\n  H" << std::setw(2) << hour << "-H" << std::setw(2) << (hour + 5) << " : ";
-        std::cout << std::setw(2) << snapshot[hour] << " ";
+    std::cout << "--- Resource Occupancy (24-Hour Timeline) ---\n";
+    std::vector<int> occ = engine.getResourceManager().occupancySnapshot();
+    std::cout << "Hourly Bed Peak: \n";
+    for (int block = 0; block < 4; ++block) {
+        int start_h = block * 6;
+        int end_h = start_h + 5;
+        std::cout << "  H" << std::setw(2) << start_h << "-H" << std::setw(2) << end_h << " : ";
+        for (int h = start_h; h <= end_h && h < 24; ++h) {
+            std::cout << std::setw(2) << occ[h] << " ";
+        }
+        std::cout << "\n";
     }
-    std::cout << "\n";
 
-    int peakOccupancy = engine.getResourceManager().queryMaxOccupancy(0, 23);
-    std::cout << "Peak Daily Occupancy : " << peakOccupancy << " / "
-              << engine.getResourceManager().getBedCapacity() << " beds\n";
-    std::cout << "Capacity Alert Tripped: " << (engine.getResourceManager().hasAlert() ? "YES" : "NO") << "\n";
+    int peak = engine.getResourceManager().queryMaxOccupancy(0, 23);
+    int cap = engine.getResourceManager().getBedCapacity();
+    std::cout << "Peak Daily Occupancy : " << peak << " / " << cap << " beds\n";
+    std::cout << "Capacity Alert Tripped: " 
+              << (engine.getResourceManager().hasAlert() ? "YES" : "NO") << "\n\n";
 
-    std::cout << "\n--- Equipment Asset Status ---\n";
-    auto eqList = engine.getResourceManager().getAllEquipment();
-    for (const auto& eq : eqList) {
+    std::cout << "--- Equipment Asset Status ---\n";
+    auto eq_list = engine.getResourceManager().getAllEquipment();
+    for (const auto& eq : eq_list) {
         std::cout << "  Equipment #" << eq.equipment_id 
-                  << " | Room: Node " << std::setw(2) << eq.room_node_id
+                  << " | Room: Node " << std::setw(2) << eq.room_node_id 
                   << " | Status: " << resource::statusToString(eq.status)
-                  << " | Assigned Bot: " << (eq.assigned_bot_id == resource::NO_BOT ? "None" : std::to_string(eq.assigned_bot_id))
+                  << " | Assigned Bot: " 
+                  << (eq.assigned_bot_id == resource::NO_BOT ? "None" : std::to_string(eq.assigned_bot_id))
                   << "\n";
     }
 
     std::cout << "\n--- Directory Subsystem Verification ---\n";
-    auto icuMatches = engine.getDirectory().searchPrefix("ICU");
-    std::cout << "  Trie Prefix Search ['ICU']: " << icuMatches.size() << " match(es) located\n";
-    auto wardMatches = engine.getDirectory().searchPrefix("Ward");
-    std::cout << "  Trie Prefix Search ['Ward']: " << wardMatches.size() << " match(es) located\n";
+    auto icu_matches = engine.getDirectory().searchPrefix("ICU");
+    auto ward_matches = engine.getDirectory().searchPrefix("Ward");
+    std::cout << "  Trie Prefix Search ['ICU']: " << icu_matches.size() << " match(es) located\n";
+    std::cout << "  Trie Prefix Search ['Ward']: " << ward_matches.size() << " match(es) located\n";
 
     std::cout << "\n=======================================================\n";
     std::cout << "            SIMULATION EXECUTION COMPLETED             \n";
     std::cout << "=======================================================\n";
 }
 
-int main() {
-    std::cout << "Starting Hospital Operations & Navigation Simulator...\n";
+int main(int argc, char* argv[]) {
+    std::string map_file = "data/hospital_map.txt";
+    std::string res_file = "data/resources.txt";
+    std::string pat_file = "data/patients.csv";
 
-    // Initialize with 20 beds capacity
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--map" && i + 1 < argc) {
+            map_file = argv[++i];
+        } else if (arg == "--resources" && i + 1 < argc) {
+            res_file = argv[++i];
+        } else if (arg == "--patients" && i + 1 < argc) {
+            pat_file = argv[++i];
+        }
+    }
+
+    std::cout << "Starting Hospital Operations & Navigation Simulator...\n";
     SimulationEngine engine(20);
 
-    // Attempt to load external datasets from data/
-    bool hasMap = data_loader::loadHospitalMap("data/hospital_map.txt", engine);
-    bool hasRes = data_loader::loadResources("data/resources.txt", engine);
-    bool hasPts = data_loader::loadPatients("data/patients.csv", engine);
+    // Load topology
+    if (!data_loader::loadHospitalMap(map_file, engine)) {
+        setupFallbackTopology(engine);
+    }
 
-    // Fall back to default scenario if data files are missing
-    if (!hasMap || !hasRes || !hasPts) {
-        setupFallbackScenario(engine);
+    // Load resources
+    if (!data_loader::loadResources(res_file, engine)) {
+        setupFallbackResources(engine);
+    }
+
+    // Load patient cohort
+    if (!data_loader::loadPatients(pat_file, engine)) {
+        setupFallbackPatients(engine);
     }
 
     std::cout << "\n--- Discrete-Event Simulation Loop (24 Hours) ---\n";
-    // Run simulation clock through minute 1440 (full 24-hour cycle)
-    engine.runUntil(1440);
+    engine.runSimulation(1440);
 
-    // Output summary metrics
     printDashboard(engine);
 
     return 0;
