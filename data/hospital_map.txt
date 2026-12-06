@@ -1,0 +1,84 @@
+# HONS expanded hospital floor plan (20 locations, 33 corridors)
+# read by data_loader::loadHospitalMap in include/DataLoader.hpp
+# lines starting with # are comments and blank lines are skipped
+# careful: the loader switches section on the two marker lines below, so those exact
+# markers must not appear in any other comment
+#
+# coordinates are metres on the floor plan, x runs west to east, y runs south to north
+# a corridor weight is the straight line distance between its two ends, so the A* heuristic
+# never overestimates and A* and Dijkstra always return the same cost
+#
+# important: HospitalGraph hands out node ids in the order the lines appear, so the id
+# column must run 0, 1, 2 ... with no gaps and no reordering
+# ids 0 to 8 and their names match the fallback layout in main.cpp and the room ids that
+# data/resources.txt uses for equipment, so do not renumber them
+
+# ---------------------------------------------------------------------------
+# id, name, x, y
+# ---------------------------------------------------------------------------
+# NODES
+0, Entrance, 0, 0
+1, Triage, 15, 0
+2, Waiting_Room, 15, 12
+3, Diagnostics_Lab, 35, 12
+4, Pharmacy, 35, 0
+5, Storage_Depot, 55, 0
+6, ICU, 55, 20
+7, Ward_A, 75, 0
+8, Ward_B, 75, 20
+# ids 9 to 19 are the new locations
+9, Registration, 0, 12
+10, Resus_Bay, 25, 6
+11, Radiology, 35, 24
+12, Blood_Lab, 15, 24
+13, Operating_Theatre, 55, 32
+14, Nurses_Station, 65, 10
+15, Ward_C, 95, 0
+16, Ward_D, 95, 20
+17, Isolation_Ward, 95, 32
+18, Sterile_Supply, 45, 6
+19, Elevator, 75, 10
+
+# ---------------------------------------------------------------------------
+# from_id, to_id (corridors are two-way)
+# ---------------------------------------------------------------------------
+# EDGES
+# the original 11 corridors from the fallback layout
+0, 1
+1, 2
+1, 4
+2, 3
+3, 4
+4, 5
+3, 6
+5, 6
+5, 7
+6, 8
+7, 8
+# front of house: entrance, registration, resuscitation bay
+0, 9
+9, 2
+1, 10
+10, 3
+10, 4
+# labs and imaging
+2, 12
+3, 11
+12, 11
+# supply route to the storage depot
+4, 18
+18, 5
+# critical care and theatre
+11, 13
+6, 13
+6, 14
+5, 14
+# ward block around the elevator
+14, 19
+7, 19
+8, 19
+7, 15
+8, 16
+15, 16
+16, 17
+13, 17
