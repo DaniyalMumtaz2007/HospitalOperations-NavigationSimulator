@@ -1,0 +1,47 @@
+# HONS hospital resource baseline
+# read by data_loader::loadResources in include/DataLoader.hpp
+# lines starting with # are comments and blank lines are skipped
+# careful: the loader switches to equipment mode on the marker line below, so that exact
+# marker must not appear in any other comment
+
+# ---------------------------------------------------------------------------
+# beds
+# ---------------------------------------------------------------------------
+# total beds the hospital owns, this must equal the sum of the three wards below
+# note: the loader skips this line today and main.cpp builds SimulationEngine(20) by hand,
+# so changing it here does not change the simulation until the loader applies it
+BED_CAPACITY: 20
+
+# WARD: name, number of beds, first bed id, last bed id
+# bed ids are the same ids ResourceManager::admit hands out (0 to capacity - 1)
+# the three ranges are contiguous and cover every bed exactly once
+# note: informational for now, admit() still gives out the smallest free id from any ward
+WARD: EMERGENCY, 6, 0, 5
+WARD: ICU, 4, 6, 9
+WARD: GENERAL, 10, 10, 19
+
+# minutes a bed stays unavailable for cleaning after a patient leaves
+# note: not applied by the simulator yet, discharge() currently frees the bed instantly
+# the forecast works in 60 minute slots so any value from 1 to 60 means one extra slot
+TURNOVER_MINUTES: 30
+
+# ---------------------------------------------------------------------------
+# mobile equipment
+# ---------------------------------------------------------------------------
+# equipment_id, room_node_id, name, type
+# room_node_id is a node id in the hospital graph (fallback layout in main.cpp):
+#   0 Entrance, 1 Triage, 2 Waiting_Room, 3 Diagnostics_Lab, 4 Pharmacy,
+#   5 Storage_Depot, 6 ICU, 7 Ward_A, 8 Ward_B
+# ids 501 to 503 match the fallback scenario in main.cpp so both setups agree
+# note: the loader stores only id and room, name and type are for people and the dashboard
+# EQUIPMENT REGISTRY
+501, 5, Crash_Cart, RESUSCITATION
+502, 5, Portable_XRay, IMAGING
+503, 3, Mobile_Ultrasound, IMAGING
+504, 6, Ventilator, LIFE_SUPPORT
+505, 5, Ventilator, LIFE_SUPPORT
+506, 7, Infusion_Pump, INFUSION
+507, 8, Infusion_Pump, INFUSION
+508, 3, ECG_Cart, DIAGNOSTIC
+509, 1, Defibrillator, RESUSCITATION
+510, 6, Patient_Monitor, MONITORING

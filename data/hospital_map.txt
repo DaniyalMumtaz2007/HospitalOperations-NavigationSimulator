@@ -1,0 +1,67 @@
+# HONS Real-World Teaching Hospital Floorplan (Dual-Level Architecture)
+# Node format: <id> <name> <x> <y>
+# Edge format: <from_id> <to_id>
+
+# --- LEVEL 1: Emergency, Trauma & Ambulatory ---
+0 Ambulance_Bay 0.0 10.0
+1 Triage_Station 15.0 10.0
+2 Resuscitation_Bay 15.0 20.0
+3 Emergency_Waiting 15.0 0.0
+4 Fast_Track_Clinic 30.0 0.0
+5 Trauma_OR 30.0 20.0
+6 Radiology_CT_MRI 35.0 10.0
+7 Central_Pharmacy 50.0 0.0
+8 AGV_Robotics_Depot 50.0 20.0
+9 Central_Elevator_L1 50.0 10.0
+10 Outpatient_Exit 70.0 0.0
+
+# --- LEVEL 2: Critical Care & Inpatient Pavilion ---
+11 Central_Elevator_L2 50.0 10.0
+12 Surgical_ICU 35.0 20.0
+13 Medical_ICU 35.0 0.0
+14 Post_Op_Recovery 20.0 20.0
+15 Operating_Theater_1 10.0 20.0
+16 Operating_Theater_2 10.0 10.0
+17 Stepdown_Care 50.0 20.0
+18 Ward_North_A 65.0 20.0
+19 Ward_North_B 80.0 20.0
+20 Clean_Supply_Room 50.0 0.0
+21 Ward_South_A 65.0 0.0
+22 Ward_South_B 80.0 0.0
+23 Doctors_Station 65.0 10.0
+
+# --- Level 1 Corridors ---
+0 1
+1 2
+1 3
+1 6
+2 5
+3 4
+4 7
+5 6
+6 9
+7 9
+8 9
+7 10
+8 5
+
+# --- Inter-Floor Vertical Core ---
+9 11
+
+# --- Level 2 Corridors ---
+11 12
+11 13
+11 17
+11 20
+11 23
+12 14
+14 15
+15 16
+12 17
+17 18
+18 19
+13 20
+20 21
+21 22
+23 18
+23 21

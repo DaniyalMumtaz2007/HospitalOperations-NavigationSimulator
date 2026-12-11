@@ -1,0 +1,19 @@
+id,name,arrival_time,severity,triage_level
+101,Amina Khan,10,95,1
+102,Bilal Ahmed,25,40,4
+103,Chaudhary Latif,45,82,2
+104,Dua Fatima,90,25,5
+105,Erum Sheikh,150,88,2
+106,Fahad Mustafa,210,65,3
+107,Ghulam Ali,320,78,2
+108,Hina Parvez,410,20,5
+109,Ibrahim Tariq,520,98,1
+110,Javeria Noor,600,55,3
+111,Kashif Raza,710,35,4
+112,Laiba Mansoor,830,72,2
+113,Mohsin Abbas,940,62,3
+114,Nadia Pervez,1020,18,5
+115,Osman Khalid,1150,91,1
+116,Qasim Shah,1240,48,4
+117,Rabia Basri,1310,80,2
+118,Salman Butt,1400,30,5
